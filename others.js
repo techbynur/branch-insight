@@ -1,0 +1,102 @@
+(()=>{
+const $=s=>document.querySelector(s),bn=s=>String(s).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]),v=i=>$('#'+i).value;
+let on=true,AC;try{on=localStorage.getItem('snd')!=='0'}catch(e){}
+function snd(t){if(!on)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();({tap:[520],open:[400,600],close:[600,400],ok:[523,659,784]}[t]||[520]).forEach((hz,i)=>{const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime+i*.09;o.frequency.value=hz;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.1,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+.14);o.connect(g);g.connect(AC.destination);o.start(s);o.stop(s+.16)})}catch(e){}}
+const dim=(y,m)=>new Date(y,m+1,0).getDate();
+function addM(d,mo,dy){const r=new Date(d.getFullYear(),d.getMonth()+mo,1);r.setDate(Math.min(d.getDate(),dim(r.getFullYear(),r.getMonth())));r.setDate(r.getDate()+dy);return r}
+const fd=d=>bn(String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear());
+function age(b,n){let y=n.getFullYear()-b.getFullYear(),m=n.getMonth()-b.getMonth(),d=n.getDate()-b.getDate();if(d<0){m--;d+=new Date(n.getFullYear(),n.getMonth(),0).getDate()}if(m<0){y--;m+=12}return[y,m,d]}
+const cv=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
+const jb=(c,q)=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
+async function pdf(cs,q=.92){const en=new TextEncoder(),ps=[],of=[];let len=0;const put=b=>{const u=typeof b==='string'?en.encode(b):b;ps.push(u);len+=u.length};
+ const ob=(n,s)=>{of[n]=len;put(n+' 0 obj\n'+s+'\nendobj\n')},n=cs.length,jp=[];
+ for(const c of cs)jp.push(new Uint8Array(await(await jb(c,q)).arrayBuffer()));
+ put('%PDF-1.4\n');ob(1,'<</Type/Catalog/Pages 2 0 R>>');ob(2,`<</Type/Pages/Kids[${cs.map((_,i)=>(3+i*3)+' 0 R').join(' ')}]/Count ${n}>>`);
+ cs.forEach((c,i)=>{const p=3+i*3,w=595,h=Math.round(595*c.height/c.width),t=`q ${w} 0 0 ${h} 0 0 cm /I Do Q`;
+  ob(p,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${w} ${h}]/Contents ${p+1} 0 R/Resources<</XObject<</I ${p+2} 0 R>>>>>>`);
+  ob(p+1,`<</Length ${t.length}>>\nstream\n${t}\nendstream`);
+  of[p+2]=len;put(`${p+2} 0 obj\n<</Type/XObject/Subtype/Image/Width ${c.width}/Height ${c.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jp[i].length}>>\nstream\n`);put(jp[i]);put('\nendstream\nendobj\n')});
+ const tot=3+n*3,xr=len;put(`xref\n0 ${tot}\n0000000000 65535 f \n`);for(let i=1;i<tot;i++)put(String(of[i]).padStart(10,'0')+' 00000 n \n');
+ put(`trailer\n<</Size ${tot}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`);return new Blob(ps,{type:'application/pdf'})}
+if(typeof document==='undefined'){module.exports={addM,age,pdf,dim};return}
+/* ছবি প্রসেসিং */
+function proc(it,S){const im=it.img,o=it.rot%2,w=o?im.height:im.width,h=o?im.width:im.height,c=cv(w,h),x=c.getContext('2d');
+ x.translate(w/2,h/2);x.rotate(it.rot*Math.PI/2);x.drawImage(im,-im.width/2,-im.height/2);
+ const t=S.trim/100,sx=w*t,sy=h*t,cw=w-2*sx,ch=h-2*sy,d=cv(cw,ch),y=d.getContext('2d');
+ y.fillStyle='#fff';y.fillRect(0,0,d.width,d.height);y.filter=`brightness(${S.br}%) contrast(${S.ct}%)${S.mode!=='color'?' grayscale(1)':''}`;y.drawImage(c,sx,sy,cw,ch,0,0,d.width,d.height);y.filter='none';
+ if(S.mode==='bw'){const g=y.getImageData(0,0,d.width,d.height),p=g.data;for(let i=0;i<p.length;i+=4)p[i]=p[i+1]=p[i+2]=p[i]>128?255:0;y.putImageData(g,0,0)}return d}
+function a4(cs,lay,mg,gap,sz){if(lay==='joined'){const w=Math.max(...cs.map(q=>q.width)),hs=cs.map(q=>q.height*w/q.width),c=cv(w,hs.reduce((a,b)=>a+b,0)+gap*(cs.length-1)),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);let y=0;cs.forEach((q,i)=>{x.drawImage(q,0,y,w,hs[i]);y+=hs[i]+gap});return c}
+ const W=1654,H=2339,c=cv(W,H),x=c.getContext('2d'),sd=lay==='side';x.fillStyle='#fff';x.fillRect(0,0,W,H);
+ const cw=sd?(W-2*mg-gap)/2:W-2*mg,w0=cw*sz/100;let y=mg;cs.forEach((q,i)=>{const h=q.height*w0/q.width;x.drawImage(q,sd?mg+i*(cw+gap)+(cw-w0)/2:(W-w0)/2,sd?mg:y,w0,h);y+=h+gap});return c}
+const PS={A4:[1654,2339],A5:[1169,1654],Letter:[1700,2200]};
+function pagec(q,s,or,mg){if(s==='orig')return q;let[W,H]=PS[s];if(or==='l')[W,H]=[H,W];const c=cv(W,H),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);const k=Math.min((W-2*mg)/q.width,(H-2*mg)/q.height),w=q.width*k,h=q.height*k;x.drawImage(q,(W-w)/2,(H-h)/2,w,h);return c}
+function ld(f){return new Promise(r=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,2200/Math.max(im.width,im.height)),c=cv(im.width*k,im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);r({img:c,rot:0})};im.onerror=()=>r(null);im.src=u})}
+function pick(cam,multi,cb){const i=document.createElement('input');i.type='file';i.accept='image/*';if(cam)i.capture='environment';i.multiple=!!multi;i.onchange=async()=>{const r=[];for(const f of i.files){const o=await ld(f);if(o)r.push(o)}if(r.length)cb(r)};i.click()}
+function dl(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);snd('ok')}
+const flat=c=>{const d=cv(c.width,c.height),x=d.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,d.width,d.height);x.drawImage(c,0,0);return d};
+const toast=t=>{let e=$('#ot2');if(!e){e=document.createElement('div');e.id='ot2';document.body.appendChild(e)}e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2200)};
+/* টুল */
+const TT={doc:['Document Scan','pg'],nid:['NID Card','id'],idc:['ID Card','id'],pass:['Passport Photo','ps'],multi:['Multi-Page Scan','pg'],p2p:['Photo to PDF','pg'],sig:['Signature Scan','sg'],cust:['Custom Scan','pg']};
+const ICON={doc:'📄',nid:'🪪',idc:'💳',pass:'🧑',multi:'📚',p2p:'🖼',sig:'✍️',cust:'⚙️'};
+let L=[],F=[null,null],P=null,cur,vw='home',st=[],iv,txt='',tm;
+const opt=(a,b)=>a.map((x,i)=>`<option value="${x}">${b[i]}</option>`).join('');
+const CT=`<div class="cg"><label>ফিল্টার<select id="f_mode">${opt(['color','gray','bw'],['মূল রঙ','গ্রেস্কেল','সাদাকালো'])}</select></label><label>ব্রাইটনেস<input id="f_br" type="range" min="60" max="160" value="100"></label><label>কনট্রাস্ট<input id="f_ct" type="range" min="60" max="200" value="100"></label><label>ধার কাটুন (Crop)<input id="f_trim" type="range" min="0" max="25" value="0"></label></div>`;
+const PK=`<div class="bt"><button data-p="1">📸 ক্যামেরা</button><button data-p="0">🖼 গ্যালারি</button></div>`;
+function toolUI(t){const k=TT[t][1];let h='';
+ if(k==='id')h=`<div class="sl">${['সামনের অংশ','পেছনের অংশ'].map((n,i)=>`<div class="s"><b>${n}</b><div class="th" id="t${i}">ছবি নেই</div><button data-c="${i},1">📸 ক্যামেরা</button><button data-c="${i},0">🖼 গ্যালারি</button></div>`).join('')}</div>${CT}<div class="cg"><label>লে-আউট<select id="lay">${opt(['stack','side','joined'],['A4 উপর-নিচে','A4 পাশাপাশি','দুই পাশ এক ছবিতে'])}</select></label><label>সাইজ %<input id="sz" type="range" min="20" max="100" value="46"></label><label>মার্জিন<input id="mg" type="range" min="0" max="250" value="120"></label><label>গ্যাপ<input id="gap" type="range" min="0" max="250" value="60"></label></div>`;
+ if(k==='pg')h=`${PK}<div id="ls"></div>${CT}<div class="cg"><label>পেজ সাইজ<select id="ps">${opt(['A4','A5','Letter','orig'],['A4','A5','Letter','ছবির মূল সাইজ'])}</select></label><label>দিক<select id="or">${opt(['p','l'],['Portrait','Landscape'])}</select></label><label>মার্জিন<input id="mg" type="range" min="0" max="200" value="40"></label></div>`;
+ if(k==='ps')h=`${PK}${CT}<div class="cg"><label>মাপ<select id="pz">${opt(['35x45','51x51'],['35×45 মিমি','2×2 ইঞ্চি'])}</select></label><label>কপি<input id="cp" type="number" min="1" max="40" value="8"></label></div><p class="mu">ব্যাকগ্রাউন্ড সাদা করা এই সংস্করণে নেই। সাদা দেয়ালের সামনে ছবি তুলুন।</p>`;
+ if(k==='sg')h=`${PK}<div class="cg"><label>স্বচ্ছতা সীমা<input id="th" type="range" min="40" max="220" value="140"></label><label>কালি রঙ<input id="ink" type="color" value="#111111"></label></div><input id="f_mode" type="hidden" value="gray"><input id="f_br" type="hidden" value="100"><input id="f_ct" type="hidden" value="130"><input id="f_trim" type="hidden" value="0">`;
+ return`${h}<div class="pv" id="pv"></div><div class="cg"><label>ফাইলের নাম<input id="fn" value="scan"></label><label>কোয়ালিটি<select id="q">${opt(['.95','.8'],['হাই','নরমাল'])}</select></label></div><div class="bt">${k==='sg'?'':'<button class="pb" data-o="pdf">PDF</button>'}<button class="pb" data-o="jpg">JPG</button><button class="pb" data-o="png">PNG</button><button class="pb" data-o="share">📤 শেয়ার</button>${k==='id'?'<button class="pb" data-o="sep">সামনে-পেছনে আলাদা</button>':''}</div>`}
+function fin(raw){const S={mode:v('f_mode'),br:+v('f_br'),ct:+v('f_ct'),trim:+v('f_trim')},k=TT[cur][1];
+ if(k==='id'){const cs=F.filter(Boolean).map(i=>proc(i,S));return!cs.length?[]:raw?cs:[a4(cs,v('lay'),+v('mg'),+v('gap'),+v('sz'))]}
+ if(k==='pg')return L.map(i=>pagec(proc(i,S),v('ps'),v('or'),+v('mg')));
+ if(!P)return[];const q=proc(P,S);
+ if(k==='ps'){const[mw,mh]=v('pz')==='35x45'?[35,45]:[51,51],u=7.874,cw=Math.round(mw*u),ch=Math.round(mh*u),a=cw/ch,sw=q.width/q.height>a?q.height*a:q.width,sh=q.width/q.height>a?q.height:q.width/a,c=cv(1654,2339),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  const g=20,m=60,cols=Math.max(1,Math.floor((1654-2*m+g)/(cw+g)));for(let i=0;i<+v('cp');i++){const px=m+(i%cols)*(cw+g),py=m+Math.floor(i/cols)*(ch+g);if(py+ch>2339-m)break;x.drawImage(q,(q.width-sw)/2,(q.height-sh)/2,sw,sh,px,py,cw,ch)}return[c]}
+ const x=q.getContext('2d'),g=x.getImageData(0,0,q.width,q.height),p=g.data,th=+v('th'),h=v('ink'),r=parseInt(h.slice(1,3),16),gg=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);
+ for(let i=0;i<p.length;i+=4){const l=p[i]*.3+p[i+1]*.59+p[i+2]*.11;p[i]=r;p[i+1]=gg;p[i+2]=b;p[i+3]=Math.max(0,Math.min(255,(th-l)*4))}x.putImageData(g,0,0);return[q]}
+function upd(){clearTimeout(tm);tm=setTimeout(()=>{const pv=$('#pv');if(!pv)return;pv.innerHTML='';const cs=fin();if(!cs.length){pv.textContent='প্রিভিউ এখানে দেখাবে। আগে ছবি দিন।';return}cs.forEach(c=>{const d=cv(c.width,c.height);d.getContext('2d').drawImage(c,0,0);pv.appendChild(d)})},120)}
+function lst(){const e=$('#ls');if(e)e.innerHTML=L.map((_,i)=>`<div class="li2">পেজ ${bn(i+1)}<span><button data-l="up,${i}">↑</button><button data-l="dn,${i}">↓</button><button data-l="rot,${i}">↻</button><button data-l="del,${i}">✕</button></span></div>`).join('')}
+async function out(kind){const k=TT[cur][1],q=+v('q'),n=(v('fn')||'scan').trim();let cs=fin(kind==='sep');if(!cs.length)return toast('আগে ছবি দিন');
+ if(kind==='sep'||kind==='jpg'||kind==='png'){const png=kind==='png';cs.forEach(async(c,i)=>dl(await new Promise(r=>(png?c:flat(c)).toBlob(r,png?'image/png':'image/jpeg',q)),n+(cs.length>1?'-'+(i+1):'')+(png?'.png':'.jpg')));return}
+ const b=await pdf(cs.map(flat),q);if(kind==='pdf')return dl(b,n+'.pdf');
+ const f=new File([b],n+'.pdf',{type:'application/pdf'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else{dl(b,n+'.pdf');toast('শেয়ার সমর্থিত নয়, ফাইল ডাউনলোড হয়েছে')}}
+/* ক্যালকুলেটর */
+const cp=()=>`<div class="cd"><button class="pb" data-a="cp">📋 কপি</button><button class="pb" data-a="sh">📤 শেয়ার</button></div>`;
+function showAge(){const d=$('#dob').value,r=$('#ar');if(!d){r.innerHTML='<p class="r">জন্মতারিখ দিন</p>';return}const b=new Date(d+'T00:00:00'),n=new Date();
+ if(b>n){r.innerHTML='<p class="r">⚠️ জন্মতারিখ ভবিষ্যতের হতে পারে না</p>';return}
+ const[y,m,dd]=age(b,n),ms=n-b,f=x=>bn(Math.floor(x).toLocaleString('en-US'));txt=`বয়স: ${bn(y)} বছর ${bn(m)} মাস ${bn(dd)} দিন\nমোট ${f(ms/864e5)} দিন, ${f(ms/36e5)} ঘণ্টা, ${f(ms/6e4)} মিনিট, ${f(ms/1e3)} সেকেন্ড`;
+ r.innerHTML=`<div class="big">${bn(y)} বছর ${bn(m)} মাস ${bn(dd)} দিন</div><div class="og2"><div>${f(ms/864e5)}<small>দিন</small></div><div>${f(ms/36e5)}<small>ঘণ্টা</small></div><div>${f(ms/6e4)}<small>মিনিট</small></div><div>${f(ms/1e3)}<small>সেকেন্ড</small></div></div>${cp()}`}
+function showDate(){const d=$('#sd2').value;if(!d){$('#dr').innerHTML='<p class="r">শুরুর তারিখ দিন</p>';return}const s=new Date(d+'T00:00:00'),mo=(+v('dy')||0)*12+(+v('dm')||0),r=addM(s,mo,+v('dd')||0);
+ txt=`শুরু: ${fd(s)}\nফলাফল: ${fd(r)}`;$('#dr').innerHTML=`<div class="big">${fd(r)}</div><p class="mu">শুরু: ${fd(s)}</p>${cp()}`}
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const TOOLS=[['age','🎂','বয়স ক্যালকুলেটর','#f97316,#ec4899'],['date','📅','তারিখ ক্যালকুলেটর','#0ea5e9,#6366f1'],['scan','📷','Clear Scanner','#10b981,#0d9488']];
+function draw(){clearInterval(iv);const b=$('#ob'),T=$('#ot');let h='';
+ if(vw==='home'){T.textContent='অন্যান্য';h=`<div class="og">${TOOLS.map(c=>`<button class="oc" data-v="${c[0]}" style="background:linear-gradient(135deg,${c[3]})"><i>${c[1]}</i>${c[2]}</button>`).join('')}</div><label class="sw"><input type="checkbox" id="snd" ${on?'checked':''}> 🔊 সাউন্ড ইফেক্ট চালু</label><p class="mu">নতুন টুল ভবিষ্যতে এখানে যোগ হবে।</p>`}
+ else if(vw==='age'){T.textContent='বয়স ক্যালকুলেটর';h=`<div class="cd"><label>জন্মতারিখ<input type="date" id="dob" max="${today()}"></label><button class="pb" data-a="age">হিসাব করুন</button><div id="ar"></div></div>`}
+ else if(vw==='date'){T.textContent='তারিখ ক্যালকুলেটর';h=`<div class="cd"><label>শুরুর তারিখ<input type="date" id="sd2" value="${today()}"></label><div class="bt">${[12,18,24,36].map(m=>`<button data-m="${m}">${bn(m)} মাস</button>`).join('')}</div><div class="cg"><label>বছর<input type="number" id="dy" min="0" value="0"></label><label>মাস<input type="number" id="dm" min="0" value="0"></label><label>দিন<input type="number" id="dd" min="0" value="0"></label></div><button class="pb" data-a="date">হিসাব করুন</button><div id="dr"></div></div>`}
+ else if(vw==='scan'){T.textContent='Clear Scanner';h=`<div class="og">${Object.keys(TT).map(k=>`<button class="oc sm2" data-t="${k}"><i>${ICON[k]}</i>${TT[k][0]}</button>`).join('')}</div><p class="mu">🔒 সব ছবি আপনার ফোনেই প্রসেস হয়, কোথাও আপলোড হয় না।</p>`}
+ else{cur=vw.slice(5);T.textContent=TT[cur][0];L=[];F=[null,null];P=null;h=toolUI(cur)}
+ b.innerHTML=h;b.scrollTop=0;if(cur&&vw.startsWith('tool'))upd()}
+function go(x){st.push(vw);vw=x;draw()}
+function back(){if(!st.length){$('.ov').style.display='none';snd('close');return}vw=st.pop();draw()}
+window.oth=o=>{if(o){st=[];vw='home';$('.ov').style.display='block';draw();snd('open')}else{$('.ov').style.display='none';snd('close')}};
+const ov=document.createElement('div');ov.className='ov';ov.innerHTML='<div class="oh"><button data-back>←</button><b id="ot"></b><button data-x>✕</button></div><div id="ob"></div>';document.body.appendChild(ov);
+document.addEventListener('click',e=>{if(e.target.closest('button'))snd('tap')},true);
+ov.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const D=t.dataset;
+ if('back'in D)return back();if('x'in D){st=[];return window.oth(0)}
+ if(D.v)return go(D.v);if(D.t)return go('tool:'+D.t);
+ if(D.a==='age'){showAge();iv=setInterval(showAge,1000);snd('ok')}
+ if(D.a==='date'){showDate();snd('ok')}
+ if(D.m){$('#dy').value=Math.floor(D.m/12);$('#dm').value=D.m%12;$('#dd').value=0;showDate()}
+ if(D.a==='cp'){try{await navigator.clipboard.writeText(txt);toast('কপি হয়েছে')}catch(x){toast('কপি করা যায়নি')}}
+ if(D.a==='sh'){if(navigator.share)navigator.share({text:txt}).catch(()=>{});else toast('শেয়ার সমর্থিত নয়, কপি করুন')}
+ if(D.c){const[s,c]=D.c.split(',');pick(c==='1',false,r=>{F[+s]=r[0];$('#t'+s).innerHTML=`<img src="${r[0].img.toDataURL('image/jpeg',.5)}">`;upd()})}
+ if(D.p!==undefined){const k=TT[cur][1];pick(D.p==='1',k==='pg',r=>{if(k==='pg'){L.push(...r);lst()}else P=r[0];upd()})}
+ if(D.l){const[a,i]=D.l.split(','),n=+i;if(a==='del')L.splice(n,1);if(a==='rot')L[n].rot=(L[n].rot+1)%4;if(a==='up'&&n>0)[L[n-1],L[n]]=[L[n],L[n-1]];if(a==='dn'&&n<L.length-1)[L[n+1],L[n]]=[L[n],L[n+1]];lst();upd()}
+ if(D.o)out(D.o)});
+ov.addEventListener('input',e=>{if(e.target.id==='snd'){on=e.target.checked;try{localStorage.setItem('snd',on?'1':'0')}catch(x){}if(on)snd('ok');return}if(vw.startsWith('tool'))upd()});
+ov.addEventListener('change',e=>{if(e.target.id==='snd')return;if(vw.startsWith('tool'))upd()});
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
