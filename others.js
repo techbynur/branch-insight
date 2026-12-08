@@ -67,10 +67,11 @@ const RK='rec1',es=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>
 let R=null,rq='',rt='all',rdel=false;try{R=JSON.parse(localStorage.getItem(RK))}catch(e){}
 const rsave=()=>{try{localStorage.setItem(RK,JSON.stringify(R))}catch(e){toast('সেভ করা যায়নি, জায়গা কম')}};
 const pend=l=>!l.cut&&!l.fd;
+function phn(v){let p=String(v==null?'':v).replace(/\D/g,'');if(p.startsWith('880'))p='0'+p.slice(3);if(p.length===10&&p[0]==='1')p='0'+p;return/^01\d{9}$/.test(p)?p:''}
 function parseRec(rows){const m={},l=[],head=String(rows[0]&&rows[0][0]||'');let ct='',of='',exp=false,x=head.match(/Date:\s*(\d{1,2}\/\d{1,2}\/\d{4})\s*to\s*(\d{1,2}\/\d{1,2}\/\d{4})/i);
  if(x){m.from=x[1];m.to=x[2]}x=head.match(/Branch:\s*(.+?)\s{2,}/);if(x)m.br=x[1].trim();m.org=(head.split('\n')[0]||'').trim();
  rows.forEach(r=>{const b=r[1];
-  if(typeof b==='number'&&typeof r[2]==='string'){const t=String(r[7]||'').trim(),od=Number(r[19])||0;l.push({a:r[2],n:String(r[3]||'').trim(),c:ct,o:of,t,k:(t[0]||'?').toUpperCase(),dp:Number(r[6])||0,rc:Number(r[10])||0,pd:Number(r[16])||0,od,fd:od<=0,cut:false});return}
+  if(typeof b==='number'&&typeof r[2]==='string'){const t=String(r[7]||'').trim(),od=Number(r[19])||0;l.push({a:r[2],n:String(r[3]||'').trim(),c:ct,o:of,t,k:(t[0]||'?').toUpperCase(),dp:Number(r[6])||0,rc:Number(r[10])||0,pd:Number(r[16])||0,od,ph:phn(r[4]),fd:od<=0,cut:false});return}
   if(typeof b!=='string')return;
   if(/Total/i.test(b)){if(/^\s*\d+\s*-/.test(b))exp=true;return}
   if(/^\s*\d+\s*-/.test(b)){const nm=b.replace(/^\s*\d+\s*-\s*/,'').trim();if(exp){of=nm;ct='';exp=false}else ct=nm;return}
@@ -85,13 +86,13 @@ function recRender(){if(!R||!$('#rsum'))return;const s=rst(),m=R.m,pc=s.tot?Math
  const tb=[['all','সব বাকি'],['M','মাসিক'],['W','সাপ্তাহিক'],['cut','কাটা/শোধ']];
  $('#rtb').innerHTML=tb.map(t=>`<button data-rt="${t[0]}" class="${rt===t[0]?'on':''}">${t[1]}</button>`).join('');
  const q=rq.trim().toLowerCase(),ok=l=>rt==='cut'?!pend(l):pend(l)&&(rt==='all'||l.k===rt),G={},ks=[];
- R.l.forEach((l,i)=>{if(!ok(l)||q&&!(l.n+' '+l.a+' '+l.c).toLowerCase().includes(q))return;const k=l.o+'|'+l.c;if(!G[k]){G[k]=[];ks.push(k)}G[k].push([l,i])});
- const multi=new Set(R.l.map(l=>l.o)).size>1;
- $('#rl').innerHTML=ks.map(k=>{const a=G[k],f=a[0][0],mc=a.filter(x=>x[0].k==='M').length,wc=a.filter(x=>x[0].k==='W').length;
-  return`<div class="rg"><b>🏘 ${es(f.c||'কেন্দ্র নেই')}${multi?' <small>('+es(f.o)+')</small>':''}</b><span>${bn(a.length)}টি · ম ${bn(mc)} · সা ${bn(wc)}</span></div>`+a.map(([l,i])=>`<div class="rr ${l.k}${l.cut?' cut':''}"><div class="av2 c${(l.n.codePointAt(0)||0)%6}">${es(l.n.charAt(0).toUpperCase())}</div><div class="rn"><b>${es(l.n)}</b><span class="ctn">🏘 ${es(l.c||'—')}</span><small>${es(l.a)} · <span class="ch ${l.k}">${es(l.t)}</span></small><div class="pl"><span class="p1">ঋণ ${fm(l.dp)}</span><span class="p2">আদায়যোগ্য ${fm(l.rc)}</span>${l.pd>0?'<span class="p3">আংশিক '+fm(l.pd)+'</span>':''}</div></div><div class="rs2"><div class="ra">${fm(l.od)}</div><small>বাকি</small>${l.fd?'<span class="ch M">শোধ</span>':`<button data-rc="${i}">${l.cut?'↩ ফেরান':'✂️ কাটুন'}</button>`}</div></div>`).join('')}).join('')||'<p class="mu" style="text-align:center">কিছু পাওয়া যায়নি</p>'}
+ R.l.forEach((l,i)=>{if(!ok(l)||q&&!(l.n+' '+l.a+' '+l.c+' '+(l.ph||'')).toLowerCase().includes(q))return;const k=l.o+'|'+l.c;if(!G[k]){G[k]=[];ks.push(k)}G[k].push([l,i])});
+ const old=R.l.length&&R.l.every(l=>l.ph===undefined),multi=new Set(R.l.map(l=>l.o)).size>1;
+ $('#rl').innerHTML=(old?'<div class="note2">📞 মোবাইল নম্বর ও কল বাটন দেখাতে ফাইলটা মুছে আবার আপলোড করুন।</div>':'')+ks.map(k=>{const a=G[k],f=a[0][0],mc=a.filter(x=>x[0].k==='M').length,wc=a.filter(x=>x[0].k==='W').length;
+  return`<div class="rg"><b>🏘 ${es(f.c||'কেন্দ্র নেই')}${multi?' <small>('+es(f.o)+')</small>':''}</b><span>${bn(a.length)}টি · ম ${bn(mc)} · সা ${bn(wc)}</span></div>`+a.map(([l,i])=>`<div class="rr ${l.k}${l.cut?' cut':''}"><div class="av2 c${(l.n.codePointAt(0)||0)%6}">${es(l.n.charAt(0).toUpperCase())}</div><div class="rn"><b>${es(l.n)}</b><span class="ctn">🏘 ${es(l.c||'—')}</span><small>${es(l.a)} · <span class="ch ${l.k}">${es(l.t)}</span></small>${l.ph?`<a class="phl" href="tel:${l.ph}">📱 ${bn(l.ph)}</a>`:''}<div class="pl"><span class="p1">ঋণ ${fm(l.dp)}</span><span class="p2">আদায়যোগ্য ${fm(l.rc)}</span>${l.pd>0?'<span class="p3">আংশিক '+fm(l.pd)+'</span>':''}</div></div><div class="rs2"><div class="ra">${fm(l.od)}</div><small>বাকি</small>${l.ph?`<a class="call" href="tel:${l.ph}">📞 কল</a>`:''}${l.fd?'<span class="ch M">শোধ</span>':`<button data-rc="${i}">${l.cut?'↩ ফেরান':'✂️ কাটুন'}</button>`}</div></div>`).join('')}).join('')||'<p class="mu" style="text-align:center">কিছু পাওয়া যায়নি</p>'}
 function recPick(){const i=document.createElement('input');i.type='file';i.accept='.xlsx,.xls';i.onchange=async()=>{const f=i.files[0];if(!f)return;try{if(!window.XLSX)throw new Error('Excel লাইব্রেরি লোড হয়নি। একবার ইন্টারনেট চালু করে অ্যাপ খুলুন');
  const wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:'array'}),p=parseRec(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:null}));
- if(!p.l.length)throw new Error('এই ফাইলে কোনো ঋণ পাওয়া যায়নি। রিকভারি রেজিস্টার ফাইল দিন');p.m.name=f.name;R={m:p.m,l:p.l};rsave();draw();snd('ok')}catch(e){toast(e.message)}};i.click()}
+ if(!p.l.length)throw new Error('এই ফাইলে কোনো ঋণ পাওয়া যায়নি। রিকভারি রেজিস্টার ফাইল দিন');p.m.name=f.name;let rc=0;try{const bk=JSON.parse(localStorage.getItem('rec1b')||'null');if(bk&&bk.k===(p.m.from||'')+'|'+(p.m.to||'')){const st=new Set(bk.a);p.l.forEach(l=>{if(st.has(l.a)&&!l.fd){l.cut=true;rc++}})}localStorage.removeItem('rec1b')}catch(x){}R={m:p.m,l:p.l};rsave();draw();snd('ok');if(rc)toast('আগের '+bn(rc)+'টি কাটা ফিরে এসেছে')}catch(e){toast(e.message)}};i.click()}
 /* ক্যালকুলেটর */
 const cp=()=>`<div class="cd"><button class="pb" data-a="cp">📋 কপি</button><button class="pb" data-a="sh">📤 শেয়ার</button></div>`;
 function showAge(){const d=$('#dob').value,r=$('#ar');if(!d){r.innerHTML='<p class="r">জন্মতারিখ দিন</p>';return}const b=new Date(d+'T00:00:00'),n=new Date();
@@ -119,7 +120,7 @@ ov.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)r
  if('back'in D)return back();if('x'in D){st=[];return window.oth(0)}
  if(D.v)return go(D.v);if(D.t)return go('tool:'+D.t);
  if(D.rf){recPick();return}
- if(D.rd){if(rdel){R=null;rdel=false;try{localStorage.removeItem(RK)}catch(x){}draw();snd('ok');toast('ফাইল মুছে গেছে')}else{rdel=true;t.textContent='নিশ্চিত? আবার চাপুন';setTimeout(()=>{rdel=false;if(t.isConnected)t.textContent='🗑 ফাইল মুছুন'},4000)}return}
+ if(D.rd){if(rdel){try{localStorage.setItem('rec1b',JSON.stringify({k:(R.m.from||'')+'|'+(R.m.to||''),a:R.l.filter(l=>l.cut).map(l=>l.a)}))}catch(x){}R=null;rdel=false;try{localStorage.removeItem(RK)}catch(x){}draw();snd('ok');toast('ফাইল মুছে গেছে')}else{rdel=true;t.textContent='নিশ্চিত? আবার চাপুন';setTimeout(()=>{rdel=false;if(t.isConnected)t.textContent='🗑 ফাইল মুছুন'},4000)}return}
  if(D.rc!==undefined){const l=R.l[+D.rc];l.cut=!l.cut;rsave();recRender();snd(l.cut?'ok':'tap');return}
  if(D.rt){rt=D.rt;recRender();return}
  if(D.rs){const s=rst(),m=R.m;txt=`রিকভারি ${bn(m.from||'')} – ${bn(m.to||'')}\nমাসিক কিস্তি বাকি: ${bn(s.mP)}/${bn(s.mT)}\nসাপ্তাহিক কিস্তি বাকি: ${bn(s.wP)}/${bn(s.wT)}\nবাকি টাকা: ${fm(s.amt)}`;if(navigator.share)navigator.share({text:txt}).catch(()=>{});else{try{await navigator.clipboard.writeText(txt);toast('কপি হয়েছে')}catch(x){toast('কপি করা যায়নি')}}return}
