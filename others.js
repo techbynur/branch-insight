@@ -62,6 +62,36 @@ async function out(kind){const k=TT[cur][1],q=+v('q'),n=(v('fn')||'scan').trim()
  if(kind==='sep'||kind==='jpg'||kind==='png'){const png=kind==='png';cs.forEach(async(c,i)=>dl(await new Promise(r=>(png?c:flat(c)).toBlob(r,png?'image/png':'image/jpeg',q)),n+(cs.length>1?'-'+(i+1):'')+(png?'.png':'.jpg')));return}
  const b=await pdf(cs.map(flat),q);if(kind==='pdf')return dl(b,n+'.pdf');
  const f=new File([b],n+'.pdf',{type:'application/pdf'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else{dl(b,n+'.pdf');toast('শেয়ার সমর্থিত নয়, ফাইল ডাউনলোড হয়েছে')}}
+/* রিকভারি */
+const RK='rec1',es=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),nfm=new Intl.NumberFormat('bn-BD'),fm=n=>nfm.format(Math.round(n));
+let R=null,rq='',rt='all',rdel=false;try{R=JSON.parse(localStorage.getItem(RK))}catch(e){}
+const rsave=()=>{try{localStorage.setItem(RK,JSON.stringify(R))}catch(e){toast('সেভ করা যায়নি, জায়গা কম')}};
+const pend=l=>!l.cut&&!l.fd;
+function parseRec(rows){const m={},l=[],head=String(rows[0]&&rows[0][0]||'');let ct='',of='',exp=false,x=head.match(/Date:\s*(\d{1,2}\/\d{1,2}\/\d{4})\s*to\s*(\d{1,2}\/\d{1,2}\/\d{4})/i);
+ if(x){m.from=x[1];m.to=x[2]}x=head.match(/Branch:\s*(.+?)\s{2,}/);if(x)m.br=x[1].trim();
+ rows.forEach(r=>{const b=r[1];
+  if(typeof b==='number'&&typeof r[2]==='string'){const t=String(r[7]||'').trim(),od=Number(r[19])||0;l.push({a:r[2],n:String(r[3]||'').trim(),c:ct,o:of,t,k:(t[0]||'?').toUpperCase(),dp:Number(r[6])||0,rc:Number(r[10])||0,pd:Number(r[16])||0,od,fd:od<=0,cut:false});return}
+  if(typeof b!=='string')return;
+  if(/Total/i.test(b)){if(/^\s*\d+\s*-/.test(b))exp=true;return}
+  if(/^\s*\d+\s*-/.test(b)){const nm=b.replace(/^\s*\d+\s*-\s*/,'').trim();if(exp){of=nm;ct='';exp=false}else ct=nm;return}
+  if(r[2]==null&&r[3]==null&&b.trim())exp=true});
+ return{m,l}}
+function rst(){const L=R.l,P=L.filter(pend),c=k=>P.filter(l=>l.k===k).length,t=k=>L.filter(l=>l.k===k).length;return{tot:L.length,pend:P.length,mP:c('M'),wP:c('W'),mT:t('M'),wT:t('W'),oP:P.length-c('M')-c('W'),amt:P.reduce((s,l)=>s+l.od,0),done:L.length-P.length,cut:L.filter(l=>l.cut).length}}
+const KC=(g,i,t,v,s)=>`<div class="k" style="background:linear-gradient(135deg,${g})"><div class="ki">${i}</div><small>${t}</small><b>${v}</b><em>${s}</em></div>`;
+function recUI(){if(!R)return`<div class="rk0"><div class="rki">📥</div><b>কিস্তির Excel ফাইল দিন</b><p class="mu">Loan Recoverable and Recovery Register ফাইল (মাসিক M/12, M/18 বা সাপ্তাহিক W/46)। ফাইল শুধু আপনার ফোনে থাকে। নিজে না মুছলে মুছবে না।</p><button class="pb" data-rf="1">📁 ফাইল বেছে নিন</button></div>`;
+ return`<div id="rsum"></div><div class="bt"><button class="rd" data-rd="1">🗑 ফাইল মুছুন</button><button data-rs="1">📤 সারাংশ শেয়ার</button></div><input id="rq" class="rqi" placeholder="🔍 নাম, অ্যাকাউন্ট বা কেন্দ্র খুঁজুন" value="${es(rq)}"><div id="rtb" class="rtb"></div><div id="rl"></div>`}
+function recRender(){if(!R||!$('#rsum'))return;const s=rst(),m=R.m,pc=s.tot?Math.round(s.done*100/s.tot):0;
+ $('#rsum').innerHTML=`<div class="rkh"><b>আপনার ${bn(m.from||'?')} থেকে ${bn(m.to||'?')} পর্যন্ত রিকভারি</b><span>${m.br?'শাখা: '+es(m.br)+' · ':''}ফাইল: ${es(m.name||'')}</span><div class="rkb"><i style="width:${pc}%"></i></div><small>${bn(pc)}% কিস্তি কাটা বা শোধ হয়েছে</small></div><div class="kp">${KC('#1d4ed8,#0ea5e9','📆','মাসিক কিস্তি বাকি',bn(s.mP)+'টি','মোট '+bn(s.mT)+'টির মধ্যে')}${KC('#7c3aed,#c026d3','🗓','সাপ্তাহিক কিস্তি বাকি',bn(s.wP)+'টি','মোট '+bn(s.wT)+'টির মধ্যে')}${KC('#be123c,#f43f5e','💸','বাকি টাকা',fm(s.amt),'টাকা')}${KC('#047857,#10b981','✂️','কাটা/শোধ',bn(s.done)+'টি','কাটা '+bn(s.cut)+'টি')}${s.oP?KC('#475569,#94a3b8','📋','অন্য ধরন',bn(s.oP)+'টি','বাকি'):''}</div>`;
+ const tb=[['all','সব বাকি'],['M','মাসিক'],['W','সাপ্তাহিক'],['cut','কাটা/শোধ']];
+ $('#rtb').innerHTML=tb.map(t=>`<button data-rt="${t[0]}" class="${rt===t[0]?'on':''}">${t[1]}</button>`).join('');
+ const q=rq.trim().toLowerCase(),ok=l=>rt==='cut'?!pend(l):pend(l)&&(rt==='all'||l.k===rt),G={},ks=[];
+ R.l.forEach((l,i)=>{if(!ok(l)||q&&!(l.n+' '+l.a+' '+l.c).toLowerCase().includes(q))return;const k=l.o+'|'+l.c;if(!G[k]){G[k]=[];ks.push(k)}G[k].push([l,i])});
+ const multi=new Set(R.l.map(l=>l.o)).size>1;
+ $('#rl').innerHTML=ks.map(k=>{const a=G[k],f=a[0][0],mc=a.filter(x=>x[0].k==='M').length,wc=a.filter(x=>x[0].k==='W').length;
+  return`<div class="rg"><b>${es(f.c||'কেন্দ্র নেই')}${multi?' <small>('+es(f.o)+')</small>':''}</b><span>${bn(a.length)}টি · ম ${bn(mc)} · সা ${bn(wc)}</span></div>`+a.map(([l,i])=>`<div class="rr${l.cut?' cut':''}"><div class="rn"><b>${es(l.n)}</b><small>${es(l.a)} · <span class="ch ${l.k}">${es(l.t)}</span>${l.pd>0?' · আংশিক আদায় '+fm(l.pd):''}</small></div><div class="ra">${fm(l.od)}</div>${l.fd?'<span class="ch M">শোধ</span>':`<button data-rc="${i}">${l.cut?'↩ ফেরান':'✂️ কাটুন'}</button>`}</div>`).join('')}).join('')||'<p class="mu" style="text-align:center">কিছু পাওয়া যায়নি</p>'}
+function recPick(){const i=document.createElement('input');i.type='file';i.accept='.xlsx,.xls';i.onchange=async()=>{const f=i.files[0];if(!f)return;try{if(!window.XLSX)throw new Error('Excel লাইব্রেরি লোড হয়নি। একবার ইন্টারনেট চালু করে অ্যাপ খুলুন');
+ const wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:'array'}),p=parseRec(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:null}));
+ if(!p.l.length)throw new Error('এই ফাইলে কোনো ঋণ পাওয়া যায়নি। রিকভারি রেজিস্টার ফাইল দিন');p.m.name=f.name;R={m:p.m,l:p.l};rsave();draw();snd('ok')}catch(e){toast(e.message)}};i.click()}
 /* ক্যালকুলেটর */
 const cp=()=>`<div class="cd"><button class="pb" data-a="cp">📋 কপি</button><button class="pb" data-a="sh">📤 শেয়ার</button></div>`;
 function showAge(){const d=$('#dob').value,r=$('#ar');if(!d){r.innerHTML='<p class="r">জন্মতারিখ দিন</p>';return}const b=new Date(d+'T00:00:00'),n=new Date();
@@ -71,14 +101,15 @@ function showAge(){const d=$('#dob').value,r=$('#ar');if(!d){r.innerHTML='<p cla
 function showDate(){const d=$('#sd2').value;if(!d){$('#dr').innerHTML='<p class="r">শুরুর তারিখ দিন</p>';return}const s=new Date(d+'T00:00:00'),mo=(+v('dy')||0)*12+(+v('dm')||0),r=addM(s,mo,+v('dd')||0);
  txt=`শুরু: ${fd(s)}\nফলাফল: ${fd(r)}`;$('#dr').innerHTML=`<div class="big">${fd(r)}</div><p class="mu">শুরু: ${fd(s)}</p>${cp()}`}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const TOOLS=[['age','🎂','বয়স ক্যালকুলেটর','#f97316,#ec4899'],['date','📅','তারিখ ক্যালকুলেটর','#0ea5e9,#6366f1'],['scan','📷','Clear Scanner','#10b981,#0d9488']];
+const TOOLS=[['age','🎂','বয়স ক্যালকুলেটর','#f97316,#ec4899'],['date','📅','তারিখ ক্যালকুলেটর','#0ea5e9,#6366f1'],['scan','📷','Clear Scanner','#10b981,#0d9488'],['rec','💰','রিকভারি','#e11d48,#f97316']];
 function draw(){clearInterval(iv);const b=$('#ob'),T=$('#ot');let h='';
  if(vw==='home'){T.textContent='অন্যান্য';h=`<div class="og">${TOOLS.map(c=>`<button class="oc" data-v="${c[0]}" style="background:linear-gradient(135deg,${c[3]})"><i>${c[1]}</i>${c[2]}</button>`).join('')}</div><label class="sw"><input type="checkbox" id="snd" ${on?'checked':''}> 🔊 সাউন্ড ইফেক্ট চালু</label><p class="mu">নতুন টুল ভবিষ্যতে এখানে যোগ হবে।</p>`}
  else if(vw==='age'){T.textContent='বয়স ক্যালকুলেটর';h=`<div class="cd"><label>জন্মতারিখ<input type="date" id="dob" max="${today()}"></label><button class="pb" data-a="age">হিসাব করুন</button><div id="ar"></div></div>`}
  else if(vw==='date'){T.textContent='তারিখ ক্যালকুলেটর';h=`<div class="cd"><label>শুরুর তারিখ<input type="date" id="sd2" value="${today()}"></label><div class="bt">${[12,18,24,36].map(m=>`<button data-m="${m}">${bn(m)} মাস</button>`).join('')}</div><div class="cg"><label>বছর<input type="number" id="dy" min="0" value="0"></label><label>মাস<input type="number" id="dm" min="0" value="0"></label><label>দিন<input type="number" id="dd" min="0" value="0"></label></div><button class="pb" data-a="date">হিসাব করুন</button><div id="dr"></div></div>`}
  else if(vw==='scan'){T.textContent='Clear Scanner';h=`<div class="og">${Object.keys(TT).map(k=>`<button class="oc sm2" data-t="${k}"><i>${ICON[k]}</i>${TT[k][0]}</button>`).join('')}</div><p class="mu">🔒 সব ছবি আপনার ফোনেই প্রসেস হয়, কোথাও আপলোড হয় না।</p>`}
+ else if(vw==='rec'){T.textContent='রিকভারি';h=recUI()}
  else{cur=vw.slice(5);T.textContent=TT[cur][0];L=[];F=[null,null];P=null;h=toolUI(cur)}
- b.innerHTML=h;b.scrollTop=0;if(cur&&vw.startsWith('tool'))upd()}
+ b.innerHTML=h;b.scrollTop=0;if(vw==='rec')recRender();if(cur&&vw.startsWith('tool'))upd()}
 function go(x){st.push(vw);vw=x;draw()}
 function back(){if(!st.length){$('.ov').style.display='none';snd('close');return}vw=st.pop();draw()}
 window.oth=o=>{if(o){st=[];vw='home';$('.ov').style.display='block';draw();snd('open')}else{$('.ov').style.display='none';snd('close')}};
@@ -87,6 +118,11 @@ document.addEventListener('click',e=>{if(e.target.closest('button'))snd('tap')},
 ov.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const D=t.dataset;
  if('back'in D)return back();if('x'in D){st=[];return window.oth(0)}
  if(D.v)return go(D.v);if(D.t)return go('tool:'+D.t);
+ if(D.rf){recPick();return}
+ if(D.rd){if(rdel){R=null;rdel=false;try{localStorage.removeItem(RK)}catch(x){}draw();snd('ok');toast('ফাইল মুছে গেছে')}else{rdel=true;t.textContent='নিশ্চিত? আবার চাপুন';setTimeout(()=>{rdel=false;if(t.isConnected)t.textContent='🗑 ফাইল মুছুন'},4000)}return}
+ if(D.rc!==undefined){const l=R.l[+D.rc];l.cut=!l.cut;rsave();recRender();snd(l.cut?'ok':'tap');return}
+ if(D.rt){rt=D.rt;recRender();return}
+ if(D.rs){const s=rst(),m=R.m;txt=`রিকভারি ${bn(m.from||'')} – ${bn(m.to||'')}\nমাসিক কিস্তি বাকি: ${bn(s.mP)}/${bn(s.mT)}\nসাপ্তাহিক কিস্তি বাকি: ${bn(s.wP)}/${bn(s.wT)}\nবাকি টাকা: ${fm(s.amt)}`;if(navigator.share)navigator.share({text:txt}).catch(()=>{});else{try{await navigator.clipboard.writeText(txt);toast('কপি হয়েছে')}catch(x){toast('কপি করা যায়নি')}}return}
  if(D.a==='age'){showAge();iv=setInterval(showAge,1000);snd('ok')}
  if(D.a==='date'){showDate();snd('ok')}
  if(D.m){$('#dy').value=Math.floor(D.m/12);$('#dm').value=D.m%12;$('#dd').value=0;showDate()}
@@ -96,7 +132,7 @@ ov.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)r
  if(D.p!==undefined){const k=TT[cur][1];pick(D.p==='1',k==='pg',r=>{if(k==='pg'){L.push(...r);lst()}else P=r[0];upd()})}
  if(D.l){const[a,i]=D.l.split(','),n=+i;if(a==='del')L.splice(n,1);if(a==='rot')L[n].rot=(L[n].rot+1)%4;if(a==='up'&&n>0)[L[n-1],L[n]]=[L[n],L[n-1]];if(a==='dn'&&n<L.length-1)[L[n+1],L[n]]=[L[n],L[n+1]];lst();upd()}
  if(D.o)out(D.o)});
-ov.addEventListener('input',e=>{if(e.target.id==='snd'){on=e.target.checked;try{localStorage.setItem('snd',on?'1':'0')}catch(x){}if(on)snd('ok');return}if(vw.startsWith('tool'))upd()});
+ov.addEventListener('input',e=>{if(e.target.id==='rq'){rq=e.target.value;recRender();return}if(e.target.id==='snd'){on=e.target.checked;try{localStorage.setItem('snd',on?'1':'0')}catch(x){}if(on)snd('ok');return}if(vw.startsWith('tool'))upd()});
 ov.addEventListener('change',e=>{if(e.target.id==='snd')return;if(vw.startsWith('tool'))upd()});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
