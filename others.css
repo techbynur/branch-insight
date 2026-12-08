@@ -38,3 +38,20 @@
 .rn{flex:1;min-width:0}.rn b{display:block}.rn small{color:var(--mu);font-size:12px}.ra{font-weight:800;color:#be123c;white-space:nowrap}
 .ch{border-radius:8px;padding:1px 7px;font-size:11px;font-weight:700;color:#fff;background:#64748b}.ch.M{background:#2563eb}.ch.W{background:#7c3aed}
 #ob .rr button{padding:6px 10px;font-size:12px;white-space:nowrap}#ob .rd{color:var(--bad);border-color:var(--bad)}
+.rg{background:linear-gradient(90deg,color-mix(in srgb,#f97316 20%,var(--card)),transparent);border-left:4px solid #f97316;border-radius:10px;padding:7px 10px}
+.rr{align-items:flex-start;border-left:1px solid var(--bd);position:relative;overflow:hidden;padding:10px 10px 10px 16px;background:linear-gradient(135deg,color-mix(in srgb,#2563eb 10%,var(--card)),var(--card))}
+.rr.W{background:linear-gradient(135deg,color-mix(in srgb,#9333ea 11%,var(--card)),var(--card))}
+.rr::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:linear-gradient(180deg,#2563eb,#06b6d4)}
+.rr.W::before{background:linear-gradient(180deg,#9333ea,#ec4899)}.rr.cut::before{background:#10b981}
+.av2{flex:0 0 38px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px;box-shadow:0 3px 8px rgba(0,0,0,.2)}
+.c0{background:linear-gradient(135deg,#f97316,#ef4444)}.c1{background:linear-gradient(135deg,#0ea5e9,#6366f1)}.c2{background:linear-gradient(135deg,#10b981,#0d9488)}.c3{background:linear-gradient(135deg,#ec4899,#9333ea)}.c4{background:linear-gradient(135deg,#f59e0b,#f97316)}.c5{background:linear-gradient(135deg,#14b8a6,#3b82f6)}
+.pl{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.pl span{font-size:11px;font-weight:700;border-radius:10px;padding:2px 8px}
+.p1{background:#d1fae5;color:#065f46}.p2{background:#fef3c7;color:#92400e}.p3{background:#dbeafe;color:#1e40af}
+.rs2{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right}.rs2 small{color:var(--mu);font-size:11px;margin-top:-2px}
+.ra{background:linear-gradient(135deg,#be123c,#f43f5e);color:#fff;border-radius:12px;padding:3px 10px;font-size:15px}
+.rr.cut .ra{background:#64748b}
+.ctn{display:inline-block;margin:3px 0 2px;background:linear-gradient(90deg,#f97316,#fbbf24);color:#3b2a00;font-weight:800;font-size:12px;border-radius:10px;padding:2px 9px}
+.rg b{font-size:16px;color:#c2410c}
+@media (prefers-color-scheme:dark){.rg b{color:#fdba74}}
+.rkh span{line-height:1.6}
+.rn small{display:block;margin-top:2px}
