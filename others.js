@@ -8,14 +8,14 @@ const fd=d=>bn(String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).pa
 function age(b,n){let y=n.getFullYear()-b.getFullYear(),m=n.getMonth()-b.getMonth(),d=n.getDate()-b.getDate();if(d<0){m--;d+=new Date(n.getFullYear(),n.getMonth(),0).getDate()}if(m<0){y--;m+=12}return[y,m,d]}
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
 const jb=(c,q)=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
-async function pdf(cs,q=.92){const en=new TextEncoder(),ps=[],of=[];let len=0;const put=b=>{const u=typeof b==='string'?en.encode(b):b;ps.push(u);len+=u.length};
- const ob=(n,s)=>{of[n]=len;put(n+' 0 obj\n'+s+'\nendobj\n')},n=cs.length,jp=[];
- for(const c of cs)jp.push(new Uint8Array(await(await jb(c,q)).arrayBuffer()));
+async function pdf(cs,q=.92,sz){const en=new TextEncoder(),ps=[],of=[];let len=0;const put=b=>{const u=typeof b==='string'?en.encode(b):b;ps.push(u);len+=u.length};
+ const ob=(n,t)=>{of[n]=len;put(n+' 0 obj\n'+t+'\nendobj\n')},n=cs.length,jp=[],dm=[];
+ for(const c0 of cs){const c=typeof c0==='function'?c0():c0;jp.push(new Uint8Array(await(await jb(c,q)).arrayBuffer()));dm.push([c.width,c.height])}
  put('%PDF-1.4\n');ob(1,'<</Type/Catalog/Pages 2 0 R>>');ob(2,`<</Type/Pages/Kids[${cs.map((_,i)=>(3+i*3)+' 0 R').join(' ')}]/Count ${n}>>`);
- cs.forEach((c,i)=>{const p=3+i*3,w=595,h=Math.round(595*c.height/c.width),t=`q ${w} 0 0 ${h} 0 0 cm /I Do Q`;
+ cs.forEach((_,i)=>{const p=3+i*3,[cw,ch]=dm[i],w=sz?sz[0]:595,h=sz?sz[1]:Math.round(595*ch/cw),t=`q ${w} 0 0 ${h} 0 0 cm /I Do Q`;
   ob(p,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${w} ${h}]/Contents ${p+1} 0 R/Resources<</XObject<</I ${p+2} 0 R>>>>>>`);
   ob(p+1,`<</Length ${t.length}>>\nstream\n${t}\nendstream`);
-  of[p+2]=len;put(`${p+2} 0 obj\n<</Type/XObject/Subtype/Image/Width ${c.width}/Height ${c.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jp[i].length}>>\nstream\n`);put(jp[i]);put('\nendstream\nendobj\n')});
+  of[p+2]=len;put(`${p+2} 0 obj\n<</Type/XObject/Subtype/Image/Width ${cw}/Height ${ch}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jp[i].length}>>\nstream\n`);put(jp[i]);put('\nendstream\nendobj\n')});
  const tot=3+n*3,xr=len;put(`xref\n0 ${tot}\n0000000000 65535 f \n`);for(let i=1;i<tot;i++)put(String(of[i]).padStart(10,'0')+' 00000 n \n');
  put(`trailer\n<</Size ${tot}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`);return new Blob(ps,{type:'application/pdf'})}
 if(typeof document==='undefined'){module.exports={addM,age,pdf,dim};return}
@@ -129,6 +129,64 @@ function propSave(){const n=$('#pr_n').value.trim(),a=parseFloat($('#pr_a').valu
 function propReset(){pedit=null;['pr_n','pr_s','pr_a','pr_t'].forEach(i=>$('#'+i).value='');$('#pr_b').textContent='সংরক্ষণ';$('#pr_c').style.display='none';$('#pft').textContent='➕ নতুন প্রস্তাব'}
 function propEdit(id){const p=PR.find(x=>x.id===id);if(!p)return;pedit=id;pty=p.t;document.querySelectorAll('.tgl button').forEach(b=>b.classList.toggle('on',b.dataset.pty===pty));
  $('#pr_d').value=p.d;$('#pr_n').value=p.n;$('#pr_s').value=p.s;$('#pr_a').value=p.a;$('#pr_t').value=p.note||'';$('#pr_b').textContent='আপডেট করুন';$('#pr_c').style.display='';$('#pft').textContent='✏️ প্রস্তাব সম্পাদনা';$('#pform').scrollIntoView({behavior:'smooth',block:'start'})}
+/* দৈনিক আদায় শীট */
+const MB=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'],DB={Sun:'রবিবার',Mon:'সোমবার',Tue:'মঙ্গলবার',Wed:'বুধবার',Thu:'বৃহস্পতিবার',Fri:'শুক্রবার',Sat:'শনিবার'},DO=Object.keys(DB);
+let SH={w:null,o:null,cfg:{names:{},off:{},logo:'',month:'',swap:false}},shLogo=null,shTm;
+try{const q=JSON.parse(localStorage.getItem('sheet1'));if(q)SH=Object.assign(SH,q);SH.cfg=Object.assign({names:{},off:{},logo:'',month:'',swap:false},SH.cfg)}catch(e){}
+const shSave=()=>{try{localStorage.setItem('sheet1',JSON.stringify(SH))}catch(e){toast('সেভ করা যায়নি, জায়গা কম')}};
+function shLoadLogo(){shLogo=null;if(SH.cfg.logo){const i=new Image();i.onload=()=>{shLogo=i;shPv()};i.src=SH.cfg.logo}}
+function shW(rows){const m={},off=[];let cur=null,day=null;
+ rows.slice(0,12).forEach(r=>r.forEach(c=>{if(typeof c!=='string')return;let x=c.match(/(\d{1,2}\/\d{1,2}\/\d{4})\s*To\s*(\d{1,2}\/\d{1,2}\/\d{4})/i);if(x){m.from=x[1];m.to=x[2]}x=c.match(/Branch:\s*(.+)/i);if(x)m.br=x[1].trim()}));
+ rows.forEach(r=>{if(typeof r[1]==='string'&&/^Credit Officer:/i.test(r[1])){const n=r[1].replace(/^Credit Officer:\s*/i,'');cur={code:(n.match(/\((\d+)\)/)||[])[1]||n,en:n.replace(/\s*\(\d+\)/,'').trim(),rows:[],days:{}};off.push(cur);day=null;return}
+  if(r[0]==='Total'||r[0]==='Grand Total')return;
+  if(cur&&typeof r[1]==='number'&&typeof r[2]==='number'){if(typeof r[0]==='string'&&r[0])day=r[0];cur.rows.push(r);(cur.days[day]=cur.days[day]||[]).push(String(r[1]))}});
+ if(!off.some(o=>o.rows.length))throw new Error('সাপ্তাহিক রিপোর্টের ফরম্যাট পাওয়া যায়নি। সঠিক ফাইল দিন');
+ return{m,off:off.map(o=>{const t=i=>o.rows.reduce((a,r)=>a+(Number(r[i])||0),0);return{code:o.code,en:o.en,n:o.rows.length,days:o.days,mem:t(6),bor:t(41),sav:t(11)+t(17)+t(20),loan:t(40),od:t(49),rg:t(45),ex:t(47),ot:t(50)}})}}
+function shO(wb){const nm=wb.SheetNames.find(n=>/fcowise/i.test(n));if(!nm)throw new Error('এই ফাইলে FCOWise শিট নেই। OTR রিপোর্ট ফাইল দিন');
+ const rows=XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,defval:null}),m={},o={};let cur=null;
+ rows.slice(0,6).forEach(r=>r.forEach(c=>{if(typeof c==='string'){const x=c.match(/Duration:\s*(\d{1,2}\/\d{1,2}\/\d{4})\s*To\s*(\d{1,2}\/\d{1,2}\/\d{4})/i);if(x){m.from=x[1];m.to=x[2]}}}));
+ rows.forEach(r=>{if(typeof r[2]==='string'&&/Total/i.test(r[2])){cur=null;return}
+  if(typeof r[3]==='string'){const x=r[3].match(/^\s*(\d+)\s*-/);if(x)cur=x[1]}
+  if(cur&&typeof r[5]==='number'&&r[4]!=='M'&&r[4]!=='W'){o[cur]={otr:r[9],odr:r[17]};cur=null}});
+ if(!Object.keys(o).length)throw new Error('OTR ফাইলে কর্মীর তথ্য পাওয়া যায়নি');return{m,o}}
+function shMonth(){if(SH.cfg.month)return SH.cfg.month;const d=(SH.o&&SH.o.m.to)||(SH.w&&SH.w.m.to);if(!d)return'';const[,mm,yy]=d.split('/');return MB[+mm-1]+'--'+bn(yy)}
+function shPages(sel){const o=[];(SH.w?SH.w.off:[]).forEach(f=>{if(sel&&sel!=='all'&&f.code!==sel)return;DO.forEach(d=>{if(f.days[d]&&f.days[d].length)o.push({f,d})})});return o}
+const fl2=v=>bn((Math.floor(v*100+1e-9)/100).toFixed(2)),nb=v=>bn(String(Math.round(v))),sbn=v=>String(v);
+function shDraw(f,d){const c=cv(2520,1530),x=c.getContext('2d'),F='"Noto Sans Bengali","Kalpurush",sans-serif',cf=SH.cfg,of=cf.off[f.code]||{};x.scale(1.8,1.8);
+ x.fillStyle='#fff';x.fillRect(0,0,1400,850);x.fillStyle='#111';x.fillRect(10,10,1380,830);x.fillStyle='#fff';x.fillRect(40,40,1320,770);
+ const dm=(a,b)=>{x.beginPath();x.moveTo(a,b-6);x.lineTo(a+6,b);x.lineTo(a,b+6);x.lineTo(a-6,b);x.closePath();x.fill()};
+ for(let t=26;t<1380;t+=17){dm(t,25);dm(t,825)}for(let t=26;t<840;t+=17){dm(25,t);dm(1375,t)}
+ x.strokeStyle='#111';x.lineWidth=2;x.strokeRect(48,48,1304,754);x.fillStyle='#111';x.textAlign='left';
+ if(shLogo){const k=Math.min(230/shLogo.width,90/shLogo.height);x.drawImage(shLogo,70,64,shLogo.width*k,shLogo.height*k)}else{x.font=`600 17px ${F}`;x.fillText('উদ্যোক্তা উন্নয়নে',70,84);x.font=`800 34px ${F}`;x.fillText('উদ্দীপন',70,120)}
+ x.fillStyle='#f4f4f4';x.beginPath();x.roundRect(530,62,340,56,12);x.fill();x.lineWidth=3;x.stroke();x.fillStyle='#111';x.textAlign='center';x.font=`800 34px ${F}`;x.fillText('দৈনিক আদায় শীট',700,101);
+ x.strokeStyle='#111';x.lineWidth=2;x.strokeRect(1010,62,330,38);x.strokeRect(1010,100,330,38);x.textAlign='left';x.font=`700 20px ${F}`;x.fillText('মোবাইল নং : '+(of.mob?bn(of.mob):''),1020,89);x.fillText('মাসের নাম: '+shMonth(),1020,127);
+ x.textAlign='center';x.font=`800 48px ${F}`;x.fillText(DB[d]||'',700,205);
+ const nm=f.days[d].map(k=>cf.names[k]||'কেন্দ্র '+bn(k)),it=nm.map((t,i)=>`(${bn(i+1)}) ${t}`);if(nm.length<5)it.push(`(${bn(nm.length+1)}) ----------------`);
+ x.font=`700 28px ${F}`;const L=[];let cur='সংগঠনের নামঃ';it.forEach(t=>{if(x.measureText(cur+'  '+t).width>1180&&cur){L.push(cur);cur=t}else cur+='  '+t});L.push(cur);
+ L.forEach((t,i)=>x.fillText(t,700,262+i*40));
+ const ny=440,nmB=of.bn||f.en;let fs=Math.max(60,Math.min(160,Math.floor((ny-(262+L.length*40)-20)/0.8)));x.font=`800 ${fs}px ${F}`;while(x.measureText(nmB).width>1150&&fs>60){fs-=6;x.font=`800 ${fs}px ${F}`}x.fillText(nmB,700,ny);
+ const o=SH.o&&SH.o.o[f.code],odr=o&&o.odr!=null?(o.odr<=1.5?o.odr*100:o.odr):(f.loan?f.od/f.loan*100:0),ex=cf.swap?f.rg:f.ex,rg=cf.swap?f.ex:f.rg;
+ const ls=[`এফপিও পিন- ${bn(f.code)}`,`মোট সংগঠন- ${bn(f.n)} টি`,`মোট সদস্য- ${nb(f.mem)}, মোট ঋণী- ${nb(f.bor)} ঋণীর হার = ${fl2(f.mem?f.bor/f.mem*100:0)}%`,`মোট সঞ্চয় স্থিতি- ${nb(f.sav)} সঞ্চয়ের হার = ${fl2(f.loan?f.sav/f.loan*100:0)}% মোট ঋণ স্থিতি= ${nb(f.loan)}`,`মেয়াদ উত্তীর্ণ বকেয়াঃ ${nb(ex)} জন চলতি বকেয়াঃ ${nb(rg)} জন মোট ${nb(f.ot)} জন`,`মোট বকেয়া স্থিতি-${nb(f.od)}`];
+ ls.forEach((t,i)=>{let z=34;x.font=`700 ${z}px ${F}`;while(x.measureText(t).width>1240&&z>18){z--;x.font=`700 ${z}px ${F}`}x.fillText(t,700,ny+72+i*44)});
+ x.font=`800 44px ${F}`;x.fillText(`OTR- ${o?nb(o.otr<=1.5?o.otr*100:o.otr):'—'}% ODR- ${nb(odr)}%`,700,ny+72+6*44+6);return c}
+function shUI(){return`<div class="up2"><div class="cd"><b>📁 ১. সাপ্তাহিক রিপোর্ট</b><div id="shw" class="mu"></div><div class="bt"><button class="pb" data-shf="w">ফাইল বেছে নিন</button><button class="rd" data-shx="w" id="shxw">🗑 মুছুন</button></div></div>
+<div class="cd"><b>📁 ২. OTR রিপোর্ট</b><div id="sho" class="mu"></div><div class="bt"><button class="pb" data-shf="o">ফাইল বেছে নিন</button><button class="rd" data-shx="o" id="shxo">🗑 মুছুন</button></div></div></div><div id="shn"></div><div id="shset"></div><div id="shout"></div>`}
+function shSetup(){const w=SH.w,cf=SH.cfg;if(!w)return'';
+ return`<details class="shd" open><summary>⚙️ বাংলা তথ্য বসান (একবার দিলেই মনে থাকবে)</summary>
+ <div class="cg"><label>মাসের নাম<input id="sh_mo" value="${es(cf.month||'')}" placeholder="${es(shMonth()||'যেমন নভেম্বর--২০২৬')}"></label><label class="ck2"><input type="checkbox" id="sh_sw" ${cf.swap?'checked':''}> মেয়াদ উত্তীর্ণ ও চলতি অদল-বদল করুন</label></div>
+ <div class="cd"><b>🖼 লোগো</b> ${cf.logo?`<img src="${cf.logo}" class="shl">`:''}<div class="bt"><button data-sl="1">লোগো বেছে নিন</button>${cf.logo?'<button class="rd" data-slx="1">লোগো মুছুন</button>':''}</div></div>
+ ${w.off.map(f=>{const of=cf.off[f.code]||{};return`<div class="cd"><b>👤 ${es(f.en)} (${bn(f.code)})</b><input data-so="${f.code}|bn" value="${es(of.bn||'')}" placeholder="বাংলা নাম (যেমন নুর আলম)"><input data-so="${f.code}|mob" inputmode="tel" value="${es(of.mob||'')}" placeholder="মোবাইল নম্বর">
+ ${DO.filter(d=>f.days[d]).map(d=>`<div class="shd1">📅 ${DB[d]}</div>`+f.days[d].map(k=>`<input data-sn="${k}" value="${es(cf.names[k]||'')}" placeholder="কেন্দ্র ${bn(k)} এর বাংলা নাম">`).join('')).join('')}</div>`}).join('')}</details>`}
+function shInit(){shLoadLogo();$('#shw').innerHTML=SH.w?`✅ ${bn(SH.w.m.from||'?')} থেকে ${bn(SH.w.m.to||'?')} · ${bn(SH.w.off.length)} জন কর্মী`:'ফাইল দেওয়া হয়নি';$('#sho').innerHTML=SH.o?`✅ ${bn(SH.o.m.from||'?')} থেকে ${bn(SH.o.m.to||'?')}`:'ফাইল দেওয়া হয়নি (OTR ছাড়াও চলবে)';
+ $('#shxw').style.display=SH.w?'':'none';$('#shxo').style.display=SH.o?'':'none';
+ let n='';if(SH.w&&SH.o&&SH.w.m.to&&SH.o.m.to&&SH.w.m.to.slice(3)!==SH.o.m.to.slice(3))n='<div class="note2">⚠️ দুই ফাইলের মাস আলাদা। সাপ্তাহিক রিপোর্ট ও OTR একই মাসের কিনা দেখে নিন।</div>';$('#shn').innerHTML=n;
+ $('#shset').innerHTML=shSetup();
+ $('#shout').innerHTML=SH.w?`<div class="cd"><b>📄 পিডিএফ বানান</b><div class="cg"><label>কর্মী<select id="sh_of"><option value="all">সব কর্মী</option>${SH.w.off.map(f=>`<option value="${f.code}">${es(f.en)}</option>`).join('')}</select></label><label>প্রিভিউ পাতা<select id="sh_pg"></select></label></div><div class="pv" id="shpv"></div><div class="bt"><button class="pb" data-shp="1">📄 লিগেল পিডিএফ</button><button data-shj="1">🖼 এই পাতা JPG</button></div><p class="mu" id="shc"></p></div>`:'';shPg()}
+function shPg(){const s=$('#sh_pg');if(!s)return;const P=shPages($('#sh_of').value);s.innerHTML=P.map((p,i)=>`<option value="${i}">${es((SH.cfg.off[p.f.code]||{}).bn||p.f.en)} — ${DB[p.d]}</option>`).join('');$('#shc').textContent=P.length?`মোট ${bn(P.length)}টি পাতা`:'কোনো পাতা নেই';shPv()}
+function shPv(){clearTimeout(shTm);shTm=setTimeout(()=>{const pv=$('#shpv');if(!pv)return;const P=shPages($('#sh_of').value),p=P[+$('#sh_pg').value||0];pv.innerHTML='';if(!p){pv.textContent='প্রিভিউ নেই';return}(async()=>{try{await document.fonts.load('800 40px "Noto Sans Bengali"')}catch(e){}const c=shDraw(p.f,p.d);pv.innerHTML='';pv.appendChild(c)})()},200)}
+async function shPdf(){const P=shPages($('#sh_of').value);if(!P.length)return toast('আগে সাপ্তাহিক রিপোর্ট দিন');try{await document.fonts.load('800 40px "Noto Sans Bengali"')}catch(e){}toast('পিডিএফ তৈরি হচ্ছে...');dl(await pdf(P.map(p=>()=>shDraw(p.f,p.d)),.92,[1008,612]),'daily-collection-sheet.pdf')}
+function shPick(k){const i=document.createElement('input');i.type='file';i.accept='.xlsx,.xls';i.onchange=async()=>{const f=i.files[0];if(!f)return;try{if(!window.XLSX)throw new Error('Excel লাইব্রেরি লোড হয়নি। একবার ইন্টারনেট চালু করে অ্যাপ খুলুন');
+ const wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:'array'});if(k==='w')SH.w=shW(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:null}));else SH.o=shO(wb);shSave();draw();snd('ok')}catch(e){toast(e.message)}};i.click()}
 /* ক্যালকুলেটর */
 const cp=()=>`<div class="cd"><button class="pb" data-a="cp">📋 কপি</button><button class="pb" data-a="sh">📤 শেয়ার</button></div>`;
 function showAge(){const d=$('#dob').value,r=$('#ar');if(!d){r.innerHTML='<p class="r">জন্মতারিখ দিন</p>';return}const b=new Date(d+'T00:00:00'),n=new Date();
@@ -138,7 +196,7 @@ function showAge(){const d=$('#dob').value,r=$('#ar');if(!d){r.innerHTML='<p cla
 function showDate(){const d=$('#sd2').value;if(!d){$('#dr').innerHTML='<p class="r">শুরুর তারিখ দিন</p>';return}const s=new Date(d+'T00:00:00'),mo=(+v('dy')||0)*12+(+v('dm')||0),r=addM(s,mo,+v('dd')||0);
  txt=`শুরু: ${fd(s)}\nফলাফল: ${fd(r)}`;$('#dr').innerHTML=`<div class="big">${fd(r)}</div><p class="mu">শুরু: ${fd(s)}</p>${cp()}`}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const TOOLS=[['age','🎂','বয়স ক্যালকুলেটর','#f97316,#ec4899'],['date','📅','তারিখ ক্যালকুলেটর','#0ea5e9,#6366f1'],['scan','📷','Clear Scanner','#10b981,#0d9488'],['rec','💰','রিকভারি','#e11d48,#f97316'],['prop','📝','প্রস্তাব','#7c3aed,#ec4899']];
+const TOOLS=[['age','🎂','বয়স ক্যালকুলেটর','#f97316,#ec4899'],['date','📅','তারিখ ক্যালকুলেটর','#0ea5e9,#6366f1'],['scan','📷','Clear Scanner','#10b981,#0d9488'],['rec','💰','রিকভারি','#e11d48,#f97316'],['prop','📝','প্রস্তাব','#7c3aed,#ec4899'],['sheet','📄','কভার পেজ','#0f766e,#0ea5e9']];
 function draw(){clearInterval(iv);const b=$('#ob'),T=$('#ot');let h='';
  if(vw==='home'){T.textContent='অন্যান্য';h=`<div class="og">${TOOLS.map(c=>`<button class="oc" data-v="${c[0]}" style="background:linear-gradient(135deg,${c[3]})"><i>${c[1]}</i>${c[2]}</button>`).join('')}</div><label class="sw"><input type="checkbox" id="snd" ${on?'checked':''}> 🔊 সাউন্ড ইফেক্ট চালু</label><p class="mu">নতুন টুল ভবিষ্যতে এখানে যোগ হবে।</p>`}
  else if(vw==='age'){T.textContent='বয়স ক্যালকুলেটর';h=`<div class="cd"><label>জন্মতারিখ<input type="date" id="dob" max="${today()}"></label><button class="pb" data-a="age">হিসাব করুন</button><div id="ar"></div></div>`}
@@ -146,8 +204,9 @@ function draw(){clearInterval(iv);const b=$('#ob'),T=$('#ot');let h='';
  else if(vw==='scan'){T.textContent='Clear Scanner';h=`<div class="og">${Object.keys(TT).map(k=>`<button class="oc sm2" data-t="${k}"><i>${ICON[k]}</i>${TT[k][0]}</button>`).join('')}</div><p class="mu">🔒 সব ছবি আপনার ফোনেই প্রসেস হয়, কোথাও আপলোড হয় না।</p>`}
  else if(vw==='rec'){T.textContent='রিকভারি';h=recUI()}
  else if(vw==='prop'){T.textContent='ঋণ ও সঞ্চয় ফেরত প্রস্তাব';h=propUI()}
+ else if(vw==='sheet'){T.textContent='কভার পেজ (দৈনিক আদায় শীট)';h=shUI()}
  else{cur=vw.slice(5);T.textContent=TT[cur][0];L=[];F=[null,null];P=null;h=toolUI(cur)}
- b.innerHTML=h;b.scrollTop=0;if(vw==='rec')recRender();if(vw==='prop')propRender();if(cur&&vw.startsWith('tool'))upd()}
+ b.innerHTML=h;b.scrollTop=0;if(vw==='rec')recRender();if(vw==='prop')propRender();if(vw==='sheet')shInit();if(cur&&vw.startsWith('tool'))upd()}
 function go(x){st.push(vw);vw=x;draw()}
 function back(){if(!st.length){$('.ov').style.display='none';snd('close');return}vw=st.pop();draw()}
 window.oth=o=>{if(o){st=[];vw='home';$('.ov').style.display='block';draw();snd('open')}else{$('.ov').style.display='none';snd('close')}};
@@ -156,6 +215,12 @@ document.addEventListener('click',e=>{if(e.target.closest('button'))snd('tap')},
 ov.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const D=t.dataset;
  if('back'in D)return back();if('x'in D){st=[];return window.oth(0)}
  if(D.v)return go(D.v);if(D.t)return go('tool:'+D.t);
+ if(D.shf){shPick(D.shf);return}
+ if(D.shx){SH[D.shx]=null;shSave();draw();return}
+ if(D.sl){pick(false,false,r=>{const im=r[0].img,k=Math.min(1,500/Math.max(im.width,im.height)),c=cv(im.width*k,im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);SH.cfg.logo=c.toDataURL('image/png');shSave();$('#shset').innerHTML=shSetup();shLoadLogo()});return}
+ if(D.slx){SH.cfg.logo='';shSave();$('#shset').innerHTML=shSetup();shLoadLogo();return}
+ if(D.shp){shPdf();return}
+ if(D.shj){const P=shPages($('#sh_of').value),p=P[+$('#sh_pg').value||0];if(p){try{await document.fonts.load('800 40px "Noto Sans Bengali"')}catch(x){}dl(await jb(shDraw(p.f,p.d),.92),'sheet-'+p.f.code+'-'+p.d+'.jpg')}return}
  if(D.pty){pty=D.pty;document.querySelectorAll('.tgl button').forEach(b=>b.classList.toggle('on',b.dataset.pty===pty));return}
  if(D.pa){propSave();return}
  if(D.pcx){propReset();return}
@@ -177,7 +242,7 @@ ov.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)r
  if(D.p!==undefined){const k=TT[cur][1];pick(D.p==='1',k==='pg',r=>{if(k==='pg'){L.push(...r);lst()}else P=r[0];upd()})}
  if(D.l){const[a,i]=D.l.split(','),n=+i;if(a==='del')L.splice(n,1);if(a==='rot')L[n].rot=(L[n].rot+1)%4;if(a==='up'&&n>0)[L[n-1],L[n]]=[L[n],L[n-1]];if(a==='dn'&&n<L.length-1)[L[n+1],L[n]]=[L[n],L[n+1]];lst();upd()}
  if(D.o)out(D.o)});
-ov.addEventListener('input',e=>{if(e.target.id==='pr_q'){pq2=e.target.value;propRender();return}if(e.target.id==='rq'){rq=e.target.value;recRender();return}if(e.target.id==='snd'){on=e.target.checked;try{localStorage.setItem('snd',on?'1':'0')}catch(x){}if(on)snd('ok');return}if(vw.startsWith('tool'))upd()});
-ov.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.pk;if(k){const[id,f]=k.split('|'),p=PR.find(q=>q.id===id);if(p){p[f]=e.target.checked;psave();propRender();snd(e.target.checked?'ok':'tap')}return}if(e.target.id==='snd')return;if(vw.startsWith('tool'))upd()});
+ov.addEventListener('input',e=>{const T2=e.target,ds=T2.dataset||{};if(ds.so){const[c,f]=ds.so.split('|');(SH.cfg.off[c]=SH.cfg.off[c]||{})[f]=T2.value;shSave();if(f==='bn')shPg();else shPv();return}if(ds.sn){SH.cfg.names[ds.sn]=T2.value;shSave();shPv();return}if(T2.id==='sh_mo'){SH.cfg.month=T2.value;shSave();shPv();return}if(T2.id==='sh_sw'){SH.cfg.swap=T2.checked;shSave();shPv();return}if(e.target.id==='pr_q'){pq2=e.target.value;propRender();return}if(e.target.id==='rq'){rq=e.target.value;recRender();return}if(e.target.id==='snd'){on=e.target.checked;try{localStorage.setItem('snd',on?'1':'0')}catch(x){}if(on)snd('ok');return}if(vw.startsWith('tool'))upd()});
+ov.addEventListener('change',e=>{if(e.target.id==='sh_of'){shPg();return}if(e.target.id==='sh_pg'){shPv();return}const k=e.target.dataset&&e.target.dataset.pk;if(k){const[id,f]=k.split('|'),p=PR.find(q=>q.id===id);if(p){p[f]=e.target.checked;psave();propRender();snd(e.target.checked?'ok':'tap')}return}if(e.target.id==='snd')return;if(vw.startsWith('tool'))upd()});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();

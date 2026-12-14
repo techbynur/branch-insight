@@ -108,3 +108,9 @@
 .ck input{width:20px;height:20px;accent-color:#10b981;margin:0}
 .pb2{margin-left:auto;display:flex;gap:5px}#ob .pb2 button{padding:5px 9px;font-size:13px}#ob .pb2 .pd{color:var(--bad);border-color:var(--bad)}
 .ch.G{background:#059669}
+/* দৈনিক আদায় শীট */
+.up2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.shd{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:10px 12px;margin:10px 0}.shd summary{font-weight:700;cursor:pointer;padding:4px 0}
+.shd1{margin:10px 0 4px;font-size:13px;font-weight:700;color:#0f766e}.shd .cd input{margin:3px 0}
+.shl{max-height:60px;display:block;margin:8px 0;background:#fff;border:1px solid var(--bd);border-radius:8px;padding:4px}
+.ck2{display:flex!important;align-items:center;gap:8px}.ck2 input{width:20px;height:20px}
